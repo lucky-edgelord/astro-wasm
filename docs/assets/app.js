@@ -1012,7 +1012,7 @@ PRETTY_NAME="Astro-WASM (BusyBox 1.37.0 + SwissEph 3)"
       term.write(toCRLF(renderNeofetch()));
       term.write('\r\nType \x1b[1;33mhelp\x1b[0m for commands, or click a quick-run pill above.\r\n');
       writePrompt();
-      term.focus();
+      if (window.self === window.top) term.focus();
     } catch (e) {
       setBadge(bbBadge, 'err', 'Boot Error');
       setBadge(astroBadge, 'err', 'Boot Error');
