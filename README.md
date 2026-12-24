@@ -20,7 +20,7 @@ Paste these two lines where you want the terminal:
 
 ```html
 <script src="https://cdn.jsdelivr.net/gh/lucky-edgelord/astro-wasm@9210e8573037bdbd6da975f9aed63a04e428c389/docs/embed.js"></script>
-<astro-terminal height="600"></astro-terminal>
+<astro-terminal height="800"></astro-terminal>
 ```
 
 - `height` is in pixels, or any CSS height such as `80vh`. It fills the width of its container, and the chart needs a wide one (about 1,200 px).
