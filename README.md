@@ -1,29 +1,75 @@
-# astro-wasm — Browser WebAssembly Terminal
+# astro-wasm
 
-A single-page browser variant of [`sweetpotatopress/astro`](https://github.com/sweetpotatopress/astro) (`0.78.8`) powered by **two real WebAssembly binaries**:
+The [astro](https://sweetpotato.press/) terminal astrology program's chart engine, running in your browser with WebAssembly.
 
-1. **`astro.wasm` (748 KB)** — Compiled from `sweetpotatopress/astro`'s Swiss Ephemeris 3 C sources (`swisseph/*.c` + `sefstars_dat.c` + `seorbel_dat.c`) with WASI SDK 25 (`clang --target=wasm32-unknown-wasi -O2 -DNO_SWE_GLP`), paired with `sepl_18.se3` (2.3 MB, covering 1800–2400 AD) mounted read-only at `/ephe/sepl_18.se3` via a minimal in-browser WASI preview1 shim.
-2. **`busybox.wasm` (222 KB)** — Prebuilt [mayflower/busybox-wasm](https://github.com/mayflower/busybox-wasm) v1.37.1 Emscripten build providing **48 real POSIX applets**: `ascii`, `awk`, `base32`, `basename`, `cat`, `chmod`, `clear`, `cp`, `crc32`, `cut`, `date`, `diff3`, `dirname`, `echo`, `env`, `false`, `find`, `getfattr`, `grep`, `head`, `ln`, `ls`, `mkdir`, `mv`, `nanozip`, `printenv`, `pwd`, `readlink`, `rm`, `rmdir`, `sed`, `seq`, `sh`, `sleep`, `sort`, `stat`, `tail`, `tar`, `tee`, `test`, `touch`, `tr`, `tree`, `true`, `tsort`, `uniq`, `wc`, `xargs`.
+**Live demo:** https://lucky-edgelord.github.io/astro-wasm/
 
-## Files Included
+## Credit
 
-- `astro_wasm_terminal.html` — **100% self-contained single HTML file** (xterm.js, BusyBox WASM, `astro.wasm`, and `sepl_18.se3` all inlined; zero external network requests).
-- `index.html` + `assets/` — Multi-file static web version for local HTTP serving.
-- `src/astro_wasm.c` & `src/sepl_stubs.c` — C wrapper compiled against `sweetpotatopress/astro/swisseph`.
+This is an unofficial browser port of **astro** by **yam lynn**, © 2026, licensed AGPLv3.
 
-## How to Run
+- Original project site, docs and donations: https://sweetpotato.press/
+- Original source: https://github.com/sweetpotatopress/astro (based on version 0.78.8)
+- IRC: `#astro` on irc.libera.chat
 
-### Option A: Single-file (no server needed)
-Open `astro_wasm_terminal.html` directly in any modern browser (`file://` works; no COOP/COEP or `SharedArrayBuffer` required).
+Please send support and donations to the original author. Report problems with the browser version here, not upstream.
 
-### Option B: Multi-file HTTP server
-```bash
-python3 -m http.server 8080
-# Open http://localhost:8080/
+## Three variants
+
+| File | What loads | Use it for |
+|---|---|---|
+| [`index.html`](index.html) | Files from `assets/` | GitHub Pages or any static server |
+| [`cdn.html`](cdn.html) ([live](https://lucky-edgelord.github.io/astro-wasm/cdn.html)) | Everything from jsDelivr | Dropping a single small file anywhere |
+| [`astro_wasm_terminal.html`](astro_wasm_terminal.html) | Nothing, all inlined (3.7 MB) | Offline use; download and open it |
+
+`cdn.html` pins its assets to a specific commit. After changing anything in `assets/`, commit, then update that hash in `cdn.html`.
+
+To run locally:
+
+```sh
+python3 -m http.server 8080   # then open http://localhost:8080/
 ```
 
-## Notes & Known Limitations
+## Commands
 
-- The original `sweetpotatopress/astro` uses `ncurses`, `form`, `menu`, `panel`, `city-db` (26 MB), and IANA zoneinfo. In the browser WASM variant, the calculation engine runs through `astro.wasm` + `sepl_18.se3` (1800–2400 AD) using CLI subcommands (`chart`, `stars`, `aspects`, `houses`, `lots`, `eclipse`, `zr`, `firdaria`) using upstream `draw.c`/`ui.c` wheel geometry, sigils, element colors, aspect chords, and side panels rendered to an ANSI framebuffer (defaulting to the live browser UTC clock).
-- `sepl_12.se3` (1200–1800 AD) and the 26 MB `city-db` are omitted to keep the self-contained single HTML fast to load; pass explicit latitude/longitude coordinates for any city.
-- Pipes (`|`) and redirection (`>`, `>>`) run in-process in the shell dispatcher; true POSIX `fork()`/`exec()`, network sockets, and `SharedArrayBuffer` blocking TTY reads are not used.
+```
+astro [chart] [YYYY-MM-DD] [HH:MM] [lat] [lon] [house]   chart wheel and tables
+astro stars    [date] [time]                             fixed stars
+astro aspects  [date] [time] [lat] [lon]                 major aspects
+astro houses   [date] [time] [lat] [lon] [house]         house cusps
+astro lots     [date] [time] [lat] [lon]                 Hellenistic lots
+astro eclipse  [date]                                    next solar and lunar eclipses
+astro zr       [date] [time] [lat] [lon]                 zodiacal releasing (L1)
+astro firdaria [date] [time] [lat] [lon]                 firdaria time lords
+```
+
+Times are UTC. The default date and time are now, and the default location is Ann Arbor, MI. A small shell with BusyBox applets, pipes and redirects is included; type `help`.
+
+## How it differs from the original
+
+- `src/astro_wasm.c` is a separate command-line front end that draws to ANSI text. It is not the ncurses program.
+- No animation, transits, synastry, solar returns, saved charts, diary, city database or time zone handling. Use the original for those.
+- Only the 1800–2400 planetary ephemeris file (`sepl_18.se3`) is included. No lunar ephemeris file is included, so Swiss Ephemeris computes the Moon with its built-in Moshier method.
+
+## Build
+
+Get [WASI SDK 25](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-25), then:
+
+```sh
+WASI_SDK=/path/to/wasi-sdk ./build.sh
+```
+
+This rebuilds `assets/astro.wasm`. The single-file HTML embeds its own copy and is not regenerated by this script.
+
+## Licenses and third-party code
+
+This repository is distributed under the **GNU AGPL v3** ([`LICENSE`](LICENSE)).
+
+| Component | License | Source |
+|---|---|---|
+| astro, by yam lynn | AGPLv3 | https://github.com/sweetpotatopress/astro |
+| Swiss Ephemeris (`swisseph/`, `sepl_18.se3`), Astrodienst AG | AGPL or commercial; see file headers | https://github.com/aloistr/swisseph3 |
+| BusyBox 1.37.0 | GPLv2 ([text](licenses/BusyBox-GPL-2.0.txt)) | https://busybox.net/downloads/busybox-1.37.0.tar.bz2 |
+| BusyBox WASM build (unmodified release binary), includes nanozip and diff3 | see upstream | https://github.com/mayflower/busybox-wasm |
+| xterm.js 5.5.0 | MIT ([text](licenses/xterm.js.txt)) | https://github.com/xtermjs/xterm.js |
+| xterm.js fit addon | MIT ([text](licenses/xterm-addon-fit.txt)) | https://github.com/xtermjs/xterm.js |
