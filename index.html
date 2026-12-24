@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>astro-wasm — BusyBox WASM + sweetpotatopress/astro Terminal</title>
+<link rel="stylesheet" href="./assets/xterm.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  background: #070a12;
+  color: #e2e8f0;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: linear-gradient(180deg, #131929 0%, #0f1422 100%);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.dots { display: flex; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot.r { background: #ef4444; }
+.dot.y { background: #f59e0b; }
+.dot.g { background: #22c55e; }
+.title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #f1f5f9;
+  white-space: nowrap;
+}
+.title span { color: #38bdf8; }
+a.badge { text-decoration: none; }
+.status-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(30, 41, 59, 0.7);
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+.badge.ok {
+  border-color: rgba(74, 222, 128, 0.4);
+  background: rgba(20, 83, 45, 0.35);
+  color: #86efac;
+}
+.badge.err {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(127, 29, 29, 0.4);
+  color: #fca5a5;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: #0d1220;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+}
+.toolbar button {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 6px;
+  padding: 4px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+.toolbar button:hover {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #f8fafc;
+}
+.toolbar button.accent {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(14, 116, 144, 0.28);
+  color: #7dd3fc;
+}
+.spacer { flex: 1; }
+.font-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+.font-ctrl button {
+  padding: 2px 7px;
+  font-size: 12px;
+}
+#terminal-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 10px;
+  background: #0b0f19;
+  position: relative;
+}
+#terminal {
+  width: 100%;
+  height: 100%;
+}
+.xterm-viewport::-webkit-scrollbar { width: 8px; }
+.xterm-viewport::-webkit-scrollbar-track { background: #0b0f19; }
+.xterm-viewport::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+.xterm-viewport::-webkit-scrollbar-thumb:hover { background: #334155; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="dots"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div></div>
+      <div class="title"><span>astro</span>-wasm terminal &mdash; BusyBox + Swiss Ephemeris 3</div>
+    </div>
+    <div class="status-group">
+      <a class="badge" href="https://sweetpotato.press/">original astro by yam lynn</a>
+      <a class="badge" href="https://github.com/lucky-edgelord/astro-wasm">source (AGPLv3)</a>
+      <span id="bb-badge" class="badge">BusyBox WASM: loading&hellip;</span>
+      <span id="astro-badge" class="badge">astro.wasm: loading&hellip;</span>
+    </div>
+  </header>
+  <nav class="toolbar" aria-label="Quick commands">
+    <button class="accent" data-cmd="astro">astro</button>
+    <button data-cmd="astro stars">astro stars</button>
+    <button data-cmd="astro aspects">astro aspects</button>
+    <button data-cmd="astro houses">astro houses</button>
+    <button data-cmd="astro lots">astro lots</button>
+    <button data-cmd="astro eclipse">astro eclipse</button>
+    <button data-cmd="astro zr">astro zr</button>
+    <button data-cmd="astro firdaria">astro firdaria</button>
+    <button data-cmd="neofetch">neofetch</button>
+    <button data-cmd="fortune | cowsay | lolcat">cowsay</button>
+    <button data-cmd="figlet ASTRO | lolcat">figlet</button>
+    <button data-cmd="busybox --list">busybox --list</button>
+    <button data-cmd="ls -la">ls -la</button>
+    <button data-cmd="help">help</button>
+    <button data-cmd="clear">clear</button>
+    <div class="spacer"></div>
+    <div class="font-ctrl">
+      <button id="font-dec" type="button" title="Decrease font size">A-</button>
+      <span id="font-size-val">11.5px</span>
+      <button id="font-inc" type="button" title="Increase font size">A+</button>
+    </div>
+  </nav>
+  <main id="terminal-wrap">
+    <div id="terminal"></div>
+  </main>
+</div>
+
+<script src="./assets/xterm.min.js"></script>
+<script src="./assets/addon-fit.js"></script>
+<script type="module">
+import BusyBoxModule from './assets/busybox.js';
+window.BusyBoxModule = BusyBoxModule;
+window.__ASSETS__ = {};
+const s = document.createElement('script');
+s.src = './assets/app.js';
+document.body.appendChild(s);
+</script>
+</body>
+</html>
